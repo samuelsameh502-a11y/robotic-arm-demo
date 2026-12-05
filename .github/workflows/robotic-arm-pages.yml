@@ -1,0 +1,43 @@
+name: Publish robotic arm demo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "HTML Files/Robotic Arm Website.html"
+      - ".github/workflows/robotic-arm-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: robotic-arm-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Prepare single-page artifact
+        run: |
+          mkdir public
+          cp "HTML Files/Robotic Arm Website.html" public/index.html
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
