@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080d12">
+  <meta name="description" content="A hands-on interactive guide to designing, building, wiring, and programming a servo-powered robotic arm.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230d171d'/%3E%3Cpath d='M32 13v8m-4-9h8' stroke='%2378f0c2' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='14' y='22' width='36' height='29' rx='9' fill='%2317242a' stroke='%2378f0c2' stroke-width='3'/%3E%3Ccircle cx='25' cy='34' r='3' fill='%2378f0c2'/%3E%3Ccircle cx='39' cy='34' r='3' fill='%2378f0c2'/%3E%3Cpath d='M25 43h14M10 31h4m36 0h4' stroke='%2378f0c2' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Oxanium:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>Build a Robotic Arm — Maker Lab</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080d12;
+      --panel: #101820;
+      --line: #25343e;
+      --text: #eef4f3;
+      --muted: #91a2a8;
+      --mint: #78f0c2;
+      --blue: #70b9ff;
+      --amber: #ffcb75;
+      --coral: #ff8277;
+      --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --display: "Oxanium", "Arial Narrow", ui-sans-serif, system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 85px; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 75% 4%, rgba(52,119,105,.13), transparent 34rem), var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.6;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .wrap { width: min(1160px, calc(100% - 44px)); margin-inline: auto; }
+    .topbar {
+      height: 66px;
+      border-bottom: 1px solid rgba(145,162,168,.15);
+      display: flex;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(8,13,18,.86);
+      backdrop-filter: blur(16px);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; font: 700 13px var(--display); letter-spacing: .1em; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      flex: 0 0 42px;
+      border: 1px solid rgba(120,240,194,.56);
+      border-radius: 12px;
+      color: var(--mint);
+      background: radial-gradient(circle at 50% 42%, rgba(112,185,255,.16), transparent 68%), linear-gradient(145deg, #14242a, #0c151b);
+      box-shadow: inset 0 0 14px rgba(120,240,194,.07), 0 0 18px rgba(120,240,194,.08);
+    }
+    .brand-mark svg { width: 34px; height: 34px; overflow: visible; }
+    .brand-title { display: block; color: var(--text); font: 700 13px/1.35 var(--display); letter-spacing: .11em; }
+    .brand small { display: block; margin-top: 2px; color: var(--mint); font: 8px/1.4 var(--mono); letter-spacing: .08em; }
+    .nav-links { display: flex; align-items: center; gap: 25px; color: #b8c5c6; font-size: 12px; }
+    .nav-links a:hover { color: var(--mint); }
+    .nav-cta { padding: 8px 13px; border: 1px solid #33434b; border-radius: 7px; color: var(--mint) !important; }
+    .hero { padding: 73px 0 68px; overflow: hidden; }
+    .hero-grid { display: grid; grid-template-columns: .94fr 1.06fr; gap: 46px; align-items: center; }
+    .eyebrow, .section-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--mint);
+      font: 10px var(--mono);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 12px var(--mint); animation: blink 1.8s infinite; }
+    @keyframes blink { 50% { opacity: .4; box-shadow: 0 0 3px var(--mint); } }
+    h1 { margin: 17px 0; max-width: 590px; font: 700 clamp(42px,6vw,72px)/.99 var(--display); letter-spacing: -.045em; }
+    h1 span { color: var(--mint); }
+    .hero-copy { max-width: 490px; color: #a7b5b8; font-size: 15px; line-height: 1.8; }
+    .hero-actions { display: flex; align-items: center; gap: 12px; margin-top: 25px; flex-wrap: wrap; }
+    .button {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 9px;
+      padding: 11px 16px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .2s, border-color .2s;
+    }
+    .button:hover { transform: translateY(-2px); }
+    .button-primary { background: var(--mint); color: #08130f; }
+    .button-quiet { border-color: #314149; color: #d3dddc; background: transparent; }
+    .hero-facts { display: flex; gap: 27px; margin-top: 31px; }
+    .hero-facts strong { display: block; font-size: 15px; }
+    .hero-facts span { color: var(--muted); font: 9px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+    .simulator {
+      min-width: 0;
+      border: 1px solid #26363e;
+      border-radius: 13px;
+      background: linear-gradient(155deg, rgba(21,33,40,.96), rgba(11,18,24,.98));
+      box-shadow: 0 28px 80px rgba(0,0,0,.28);
+      overflow: hidden;
+      animation: float-in .8s both;
+    }
+    @keyframes float-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    .sim-head { height: 48px; padding: 0 16px; border-bottom: 1px solid #25333b; display: flex; justify-content: space-between; align-items: center; }
+    .sim-title { color: #d9e3e1; font: 10px var(--mono); letter-spacing: .07em; }
+    .live { display: inline-flex; align-items: center; gap: 7px; color: #a6b7b7; font: 9px var(--mono); }
+    .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--mint); }
+    .diagram-wrap {
+      height: 328px;
+      position: relative;
+      background-image: linear-gradient(rgba(138,171,168,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(138,171,168,.06) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .diagram-wrap::after { position: absolute; content: ""; inset: auto 0 0; height: 70px; background: linear-gradient(transparent, rgba(10,17,22,.45)); pointer-events: none; }
+    #armDiagram { width: 100%; height: 100%; overflow: visible; }
+    .arm-link { stroke: #8ca2a4; stroke-width: 20; stroke-linecap: round; filter: drop-shadow(0 6px 6px rgba(0,0,0,.4)); }
+    .arm-highlight { stroke: #d4dfd9; stroke-width: 4; stroke-linecap: round; opacity: .52; }
+    .joint-shell { fill: #17242a; stroke: var(--mint); stroke-width: 4; }
+    .joint-core { fill: var(--mint); }
+    .arm-label { fill: #9eb4b4; font: 9px var(--mono); letter-spacing: .06em; }
+    .guide-line { stroke: rgba(120,240,194,.43); stroke-width: 1; stroke-dasharray: 4 5; }
+    .base { fill: #24333a; stroke: #667d7e; stroke-width: 2; }
+    .control-panel { padding: 15px 17px 16px; border-top: 1px solid #25333b; display: grid; grid-template-columns: 1fr 1fr auto; gap: 14px; align-items: center; }
+    .slider-control label { display: flex; justify-content: space-between; color: #afc0bf; font: 9px var(--mono); margin-bottom: 7px; }
+    .slider-control output { color: var(--mint); }
+    input[type="range"] { display: block; width: 100%; height: 4px; accent-color: var(--mint); cursor: pointer; }
+    .icon-button { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid #34454c; border-radius: 8px; background: #152129; cursor: pointer; color: var(--mint); font-size: 15px; }
+    .icon-button:hover { border-color: var(--mint); }
+    .sim-foot { padding: 0 17px 14px; color: #6f8589; font: 9px var(--mono); }
+    .sensor-panel { padding: 13px 17px 15px; border-top: 1px solid #25333b; background: rgba(8,13,18,.28); }
+    .sensor-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; color: #aebfbc; font: 9px var(--mono); letter-spacing: .06em; }
+    .sensor-state { color: var(--mint); }
+    .sensor-controls { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
+    .sensor-select { min-width: 0; padding: 8px 10px; border: 1px solid #34454c; border-radius: 6px; background: #0b1217; color: #c8d5d1; font: 10px var(--mono); }
+    .sensor-controls .button { padding: 8px 11px; font-size: 10px; }
+    .sensor-result { margin-top: 10px; padding: 10px 11px; border: 1px solid #293b40; border-radius: 6px; background: #0d171c; }
+    .sensor-result strong { display: block; color: var(--mint); font: 600 10px var(--mono); }
+    .sensor-result span { display: block; margin-top: 4px; color: #8fa2a2; font-size: 10px; line-height: 1.6; }
+    .sensor-note { margin: 8px 0 0; color: #718588; font-size: 9px; line-height: 1.6; }
+    .ticker { border-block: 1px solid #202e35; background: #0c1318; }
+    .ticker-inner { min-height: 51px; display: flex; align-items: center; justify-content: space-between; gap: 15px; flex-wrap: wrap; color: #94a6a8; font: 9px var(--mono); letter-spacing: .07em; text-transform: uppercase; }
+    .ticker-inner span { display: inline-flex; align-items: center; gap: 8px; }
+    .ticker-inner b { color: var(--mint); font-weight: 500; }
+    main section:not(.hero) { padding: 87px 0; border-bottom: 1px solid rgba(145,162,168,.13); }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 25px; margin-bottom: 31px; }
+    .section-heading h2 { margin: 9px 0 0; font: 600 clamp(29px,4vw,42px)/1.12 var(--display); letter-spacing: -.035em; }
+    .section-heading p { max-width: 395px; margin: 0; color: var(--muted); font-size: 13px; }
+    .concept-grid { display: grid; grid-template-columns: 1.07fr .93fr; gap: 17px; }
+    .concept-card, .info-card, .step-card { border: 1px solid #26353d; border-radius: 10px; background: linear-gradient(150deg,#121c23,#0d141a); }
+    .concept-card { padding: 23px; min-height: 214px; position: relative; overflow: hidden; }
+    .concept-card h3, .info-card h3 { margin: 0 0 8px; font: 600 16px/1.3 var(--sans); letter-spacing: -.025em; }
+    .concept-card p, .info-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.75; }
+    .concept-card .section-kicker { margin-bottom: 13px; font-size: 9px; }
+    .mini-axis { margin-top: 20px; display: flex; align-items: center; gap: 9px; color: #c7d4d1; font: 10px var(--mono); }
+    .axis-line { height: 1px; flex: 1; position: relative; background: #526669; }
+    .axis-line::after { position: absolute; top: -4px; left: 47%; width: 8px; height: 8px; content: ""; border: 1px solid var(--mint); border-radius: 50%; background: #15211e; }
+    .joint-orbit { position: absolute; width: 155px; height: 155px; right: 12px; bottom: -61px; border: 1px solid rgba(112,185,255,.28); border-radius: 50%; }
+    .joint-orbit::before, .joint-orbit::after { position: absolute; content: ""; border: 1px dashed rgba(112,185,255,.24); border-radius: 50%; inset: 20px; }
+    .joint-orbit::after { inset: 49px; background: rgba(112,185,255,.14); }
+    .components-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+    .info-card { padding: 18px; min-height: 176px; }
+    .part-icon { display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 19px; border: 1px solid #35474c; border-radius: 9px; color: var(--mint); font: 13px var(--mono); }
+    .info-card h3 { font-size: 13px; }
+    .info-card p { font-size: 11px; }
+    .spec { display: inline-block; margin-top: 13px; color: var(--blue); font: 9px var(--mono); }
+    .callout { margin-top: 15px; padding: 13px 15px; border-left: 2px solid var(--amber); background: rgba(255,203,117,.055); color: #bfc6bf; font-size: 11px; }
+    .callout strong { color: var(--amber); }
+    .build-list { display: grid; grid-template-columns: repeat(2,1fr); gap: 13px; counter-reset: steps; }
+    .step-card { position: relative; padding: 20px 21px 20px 63px; min-height: 163px; counter-increment: steps; }
+    .step-card::before { content: "0" counter(steps); position: absolute; left: 19px; top: 20px; color: var(--mint); font: 11px var(--mono); }
+    .step-card h3 { margin: 0 0 7px; font: 600 14px/1.35 var(--sans); letter-spacing: -.02em; }
+    .step-card p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.8; }
+    .step-tag { display: inline-block; margin-top: 12px; color: #809393; font: 9px var(--mono); letter-spacing: .05em; }
+    .sequence { display: flex; align-items: center; gap: 7px; margin-top: 14px; flex-wrap: wrap; color: #b6c4c0; font: 9px var(--mono); }
+    .sequence span { padding: 4px 7px; border: 1px solid #34454b; border-radius: 4px; }
+    .sequence i { color: var(--mint); font-style: normal; }
+    .wiring-layout { display: grid; grid-template-columns: 1fr .8fr; gap: 17px; }
+    .wiring-card { padding: 20px; border: 1px solid #26353d; border-radius: 10px; background: #0e171d; }
+    .wiring-card h3 { margin: 0 0 16px; font-size: 13px; }
+    .wire-row { display: grid; grid-template-columns: 9px 1fr auto; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #202e34; color: #c5d0ce; font-size: 11px; }
+    .wire-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .wire-row code { color: #93a6a7; font: 9px var(--mono); }
+    .wire-red { background: var(--coral); } .wire-black { background: #819198; } .wire-orange { background: var(--amber); }
+    .wiring-note { margin: 13px 0 0; color: var(--muted); font-size: 11px; line-height: 1.75; }
+    .code-card { border: 1px solid #26353d; border-radius: 10px; overflow: hidden; background: #0b1217; }
+    .code-head { padding: 12px 15px; border-bottom: 1px solid #25333b; display: flex; justify-content: space-between; color: #b9c9c6; font: 9px var(--mono); }
+    pre { margin: 0; padding: 16px; overflow: auto; color: #c6d5d0; font: 10px/1.85 var(--mono); }
+    .code-comment { color: #718985; } .code-key { color: var(--blue); } .code-num { color: var(--amber); } .code-string { color: var(--mint); }
+    .copy-button { border: 0; background: transparent; color: var(--mint); cursor: pointer; font: 9px var(--mono); padding: 9px 0; }
+    .checkpoint { display: flex; gap: 11px; align-items: flex-start; margin-top: 13px; color: #aab8b7; font-size: 11px; }
+    .check-icon { color: var(--mint); }
+    .tune-layout { display: grid; grid-template-columns: .8fr 1.2fr; gap: 20px; align-items: center; }
+    .tune-copy h2 { margin: 10px 0 13px; font: 600 clamp(29px,4vw,42px)/1.08 var(--display); letter-spacing: -.035em; }
+    .tune-copy p { color: var(--muted); font-size: 12px; line-height: 1.8; }
+    .tune-controls { padding: 21px; border: 1px solid #26353d; border-radius: 10px; background: #10191f; }
+    .tune-controls .slider-control { margin-bottom: 20px; }
+    .tune-controls .slider-control:last-of-type { margin-bottom: 10px; }
+    .preset-row { display: flex; gap: 8px; margin-top: 17px; flex-wrap: wrap; }
+    .preset { padding: 7px 10px; border: 1px solid #34454c; border-radius: 6px; background: transparent; color: #afbfbd; font: 9px var(--mono); cursor: pointer; }
+    .preset:hover, .preset[aria-pressed="true"] { border-color: var(--mint); color: var(--mint); }
+    .status-line { min-height: 17px; margin-top: 12px; color: #849998; font: 9px var(--mono); }
+    .toolkit-grid { display: grid; grid-template-columns: .8fr 1.2fr; gap: 18px; align-items: start; }
+    .toolkit-copy h2 { margin: 10px 0 13px; font: 600 clamp(29px,4vw,42px)/1.08 var(--display); letter-spacing: -.035em; }
+    .toolkit-copy p { color: var(--muted); font-size: 12px; line-height: 1.8; }
+    .calculator { padding: 21px; border: 1px solid #26353d; border-radius: 10px; background: #10191f; }
+    .calculator h3 { margin: 0 0 7px; font: 600 15px var(--sans); }
+    .calculator-intro { margin: 0 0 18px; color: var(--muted); font-size: 11px; }
+    .calculator-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+    .calculator label { display: block; margin-bottom: 6px; color: #afc0bf; font: 9px var(--mono); }
+    .calculator input, .chat-input {
+      width: 100%; min-width: 0; padding: 10px 11px; border: 1px solid #34454c; border-radius: 6px;
+      background: #0b1217; color: var(--text); font: 12px var(--mono);
+    }
+    .torque-result { margin-top: 16px; padding: 13px; border: 1px solid #2d4944; border-radius: 7px; background: rgba(120,240,194,.045); }
+    .torque-result strong { display: block; color: var(--mint); font: 600 14px var(--mono); }
+    .torque-result span { display: block; margin-top: 5px; color: #a6b6b3; font-size: 10px; line-height: 1.65; }
+    .calculator-note { margin: 12px 0 0; color: #829394; font-size: 10px; line-height: 1.7; }
+    .robot-intro { max-width: 610px; margin: -15px 0 27px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+    .chat-layout { display: grid; grid-template-columns: .75fr 1.25fr; gap: 16px; align-items: stretch; }
+    .chat-guide, .chat-panel { border: 1px solid #26353d; border-radius: 10px; background: linear-gradient(150deg,#121c23,#0d141a); }
+    .chat-guide { padding: 21px; }
+    .chat-guide h3 { margin: 0 0 8px; font: 600 15px var(--sans); }
+    .chat-guide p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.75; }
+    .chat-prompts { display: grid; gap: 8px; margin-top: 18px; }
+    .chat-prompt { padding: 9px 10px; border: 1px solid #34454c; border-radius: 6px; background: #101a20; color: #bbcac7; text-align: left; font-size: 10px; cursor: pointer; }
+    .chat-prompt:hover { border-color: var(--mint); color: var(--mint); }
+    .chat-disclaimer { margin-top: 17px !important; padding-top: 13px; border-top: 1px solid #25333b; font-size: 10px !important; }
+    .chat-panel { display: flex; min-height: 380px; flex-direction: column; overflow: hidden; }
+    .chat-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 13px 15px; border-bottom: 1px solid #25333b; color: #c8d5d1; font: 9px var(--mono); letter-spacing: .06em; }
+    .chat-online { color: var(--mint); }
+    .chat-log { display: flex; min-height: 230px; max-height: 350px; flex: 1; flex-direction: column; gap: 10px; overflow-y: auto; padding: 15px; }
+    .chat-message { max-width: 92%; padding: 10px 12px; border: 1px solid #293b40; border-radius: 8px; background: #111d23; color: #c5d2cf; font-size: 11px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .chat-message.user { align-self: flex-end; border-color: #31544a; background: rgba(120,240,194,.07); color: #dcf4ea; }
+    .chat-message.bot { align-self: flex-start; }
+    .chat-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 12px; border-top: 1px solid #25333b; }
+    .chat-form .button { padding: 9px 13px; }
+    .chat-footnote { margin: 0; padding: 0 13px 11px; color: #718588; font: 9px var(--mono); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .footer { padding: 31px 0; color: #7f9093; font: 9px var(--mono); }
+    .footer-inner { display: flex; justify-content: space-between; gap: 15px; flex-wrap: wrap; }
+    .footer strong { color: #b5c5c1; font-weight: 500; }
+    .reveal { opacity: 0; transform: translateY(14px); transition: opacity .55s ease, transform .55s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    :focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+    @media (max-width: 850px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 35px; }
+      .hero { padding-top: 54px; }
+      .hero-copy { max-width: 600px; }
+      .components-grid { grid-template-columns: repeat(2,1fr); }
+      .concept-grid, .wiring-layout { grid-template-columns: 1fr; }
+      .tune-layout { grid-template-columns: 1fr; }
+      .toolkit-grid, .chat-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .wrap { width: min(100% - 30px,1160px); }
+      .topbar { height: 58px; }
+      .nav-links { gap: 13px; }
+      .nav-links a:not(.nav-cta) { display: none; }
+      .hero { padding: 43px 0; }
+      h1 { font-size: 48px; }
+      .diagram-wrap { height: 270px; }
+      .control-panel { grid-template-columns: 1fr 1fr; gap: 11px; }
+      .icon-button { grid-column: 2; grid-row: 1 / span 2; justify-self: end; align-self: center; }
+      .sensor-controls .button { padding-inline: 8px; }
+      main section:not(.hero) { padding: 65px 0; }
+      .section-heading { align-items: start; flex-direction: column; }
+      .components-grid, .build-list { grid-template-columns: 1fr; }
+      .calculator-fields { grid-template-columns: 1fr; }
+      .chat-form { grid-template-columns: 1fr; }
+      .hero-facts { gap: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="nav wrap" aria-label="Main navigation">
+      <a class="brand" href="#top" aria-label="Science fair robotic arm project">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <ellipse cx="24" cy="22" rx="17" ry="7.5" transform="rotate(-38 24 22)" stroke="#70b9ff" stroke-opacity=".72" stroke-width="1"/>
+            <circle cx="10.8" cy="12.2" r="1.7" fill="#70b9ff"/>
+            <circle cx="37.4" cy="31.6" r="1.7" fill="#70b9ff"/>
+            <path d="M10 38h16l-2.5 3H12.5L10 38Z" fill="#263b40" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="m18 37-1.2-8.5 7-5.8 6.1-7" stroke="#d7e5df" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="17" cy="28.5" r="3.1" fill="#122027" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="24" cy="22.7" r="2.7" fill="#122027" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="29.8" cy="15.7" r="2.4" fill="#122027" stroke="currentColor" stroke-width="1.4"/>
+            <path d="m29.8 15.7 4.1-3.1m-4.1 3.1 4.8 1.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="34.2" cy="11.9" r="1.1" fill="#ffcb75"/>
+            <circle cx="35" cy="17.1" r="1.1" fill="#ffcb75"/>
+          </svg>
+        </span>
+        <span><span class="brand-title">SCIENCE FAIR</span><small>ROBOTIC ARM / PROJECT 01</small></span>
+      </a>
+      <div class="nav-links">
+        <a href="#anatomy">Anatomy</a>
+        <a href="#build">Build guide</a>
+        <a href="#wiring">Electronics</a>
+        <a href="#robobot">RoboBot AI</a>
+        <a class="nav-cta" href="#simulator">Try the simulator ↗</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-grid wrap">
+        <div>
+          <div class="eyebrow"><span class="pulse"></span> A hands-on robotics workshop</div>
+          <h1 id="hero-title">Make a<br><span>robotic arm.</span></h1>
+          <p class="hero-copy">From the first joint to the final servo sweep. Learn how a small, 4-axis robotic arm works, build one from approachable parts, and bring it to life with code.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#build">Start building <span aria-hidden="true">→</span></a>
+            <a class="button button-quiet" href="#anatomy">Explore the anatomy</a>
+          </div>
+          <div class="hero-facts" aria-label="Project details">
+            <div><strong>4 axes</strong><span>of movement</span></div>
+            <div><strong>Beginner</strong><span>friendly build</span></div>
+            <div><strong>~2 hours</strong><span>build time</span></div>
+          </div>
+        </div>
+
+        <div class="simulator" id="simulator">
+          <div class="sim-head"><span class="sim-title">ARM / KINEMATICS PREVIEW</span><span class="live">SYSTEM ONLINE</span></div>
+          <div class="diagram-wrap">
+            <svg id="armDiagram" viewBox="0 0 520 328" role="img" aria-labelledby="armTitle armDesc">
+              <title id="armTitle">Interactive diagram of a four-axis robotic arm</title>
+              <desc id="armDesc">A base, shoulder, elbow and gripper. Change the joint sliders below to move the arm and use the sensor demo to identify a sample object.</desc>
+              <line class="guide-line" x1="30" y1="276" x2="490" y2="276"/>
+              <line class="guide-line" x1="79" y1="35" x2="79" y2="276"/>
+              <text class="arm-label" x="35" y="46">Z / HEIGHT</text>
+              <text class="arm-label" x="395" y="294">REACH →</text>
+              <g>
+                <path id="upperLink" class="arm-link"/>
+                <path id="upperHighlight" class="arm-highlight"/>
+                <path id="foreLink" class="arm-link"/>
+                <path id="foreHighlight" class="arm-highlight"/>
+                <path id="toolLink" class="arm-link"/>
+                <path id="toolHighlight" class="arm-highlight"/>
+                <g id="heldObject" aria-hidden="true">
+                  <rect id="objectCube" x="-7" y="-19" width="14" height="14" rx="2" fill="#70b9ff" stroke="#d7e5df" stroke-width="1.5" display="none"/>
+                  <circle id="objectBall" cx="0" cy="-12" r="7" fill="#ffcb75" stroke="#fff0d4" stroke-width="1.5" display="none"/>
+                  <g id="objectCylinder" display="none">
+                    <rect x="-6" y="-19" width="12" height="14" fill="#b5c5c1" stroke="#eef4f3" stroke-width="1"/>
+                    <ellipse cx="0" cy="-19" rx="6" ry="2.5" fill="#d7e5df" stroke="#eef4f3" stroke-width="1"/>
+                  </g>
+                  <path id="objectMystery" d="m-7-8 2-9 5-4 8 3 3 8-5 7-9-1z" fill="#ff8277" stroke="#ffe0dc" stroke-width="1.5" display="none"/>
+                </g>
+                <path id="gripperA" stroke="#78f0c2" stroke-width="5" stroke-linecap="round"/>
+                <path id="gripperB" stroke="#78f0c2" stroke-width="5" stroke-linecap="round"/>
+                <circle id="baseJoint" class="joint-shell" r="13"/>
+                <circle id="baseCore" class="joint-core" r="4"/>
+                <circle id="shoulderJoint" class="joint-shell" r="11"/>
+                <circle id="shoulderCore" class="joint-core" r="3.5"/>
+                <circle id="elbowJoint" class="joint-shell" r="10"/>
+                <circle id="elbowCore" class="joint-core" r="3"/>
+                <circle id="wristJoint" class="joint-shell" r="7"/>
+                <path class="base" d="M226 258h68l13 17h-94z"/>
+                <path d="M250 276v9m20-9v9" stroke="#71878a" stroke-width="3" stroke-linecap="round"/>
+              </g>
+              <text class="arm-label" x="274" y="230">01 BASE</text>
+              <text class="arm-label" x="202" y="154">02 SHOULDER</text>
+              <text class="arm-label" x="145" y="93">03 ELBOW</text>
+              <text class="arm-label" x="70" y="58">04 GRIPPER</text>
+            </svg>
+          </div>
+          <div class="control-panel">
+            <div class="slider-control">
+              <label for="shoulderSlider">SHOULDER <output id="shoulderValue" for="shoulderSlider">55°</output></label>
+              <input id="shoulderSlider" type="range" min="15" max="105" value="55" aria-label="Shoulder angle">
+            </div>
+            <div class="slider-control">
+              <label for="elbowSlider">ELBOW <output id="elbowValue" for="elbowSlider">70°</output></label>
+              <input id="elbowSlider" type="range" min="15" max="130" value="70" aria-label="Elbow angle">
+            </div>
+            <button class="icon-button" id="playButton" type="button" aria-label="Play arm movement" title="Play movement">▶</button>
+          </div>
+          <div class="sensor-panel" aria-label="Simulated object sensor">
+            <div class="sensor-head"><span>GRIP / OBJECT SENSOR</span><span class="sensor-state" id="sensorState">DEMO READY</span></div>
+            <div class="sensor-controls">
+              <label class="sr-only" for="demoObject">Sample object for the simulated sensor</label>
+              <select class="sensor-select" id="demoObject">
+                <option value="cube">Plastic cube</option>
+                <option value="ball">Foam ball</option>
+                <option value="cylinder">Metal cylinder</option>
+                <option value="mystery">Mystery object</option>
+              </select>
+              <button class="button button-primary" id="scanObject" type="button">GRIP &amp; SCAN</button>
+            </div>
+            <div class="sensor-result" role="status" aria-live="polite">
+              <strong id="detectedObject">NO OBJECT SCANNED</strong>
+              <span id="objectEvidence">Choose a sample and scan it to see simulated shape, load, and contact readings.</span>
+            </div>
+            <p class="sensor-note">SIMULATED SENSOR DATA / THIS DEMO DOES NOT IDENTIFY REAL OBJECTS</p>
+          </div>
+          <div class="sim-foot">DRAG THE JOINT CONTROLS TO SEE THE LINKAGE MOVE</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="ticker">
+      <div class="ticker-inner wrap">
+        <span><b>01</b> Design the mechanism</span><span><b>02</b> Assemble the structure</span>
+        <span><b>03</b> Wire the controller</span><span><b>04</b> Upload &amp; iterate</span>
+      </div>
+    </div>
+
+    <section id="anatomy">
+      <div class="wrap reveal">
+        <div class="section-heading">
+          <div><span class="section-kicker">01 / Understand the machine</span><h2>One arm. Four useful motions.</h2></div>
+          <p>A robotic arm is a chain of rigid links connected by motorized joints. Each axis adds a new way to position or orient the tool.</p>
+        </div>
+        <div class="concept-grid">
+          <article class="concept-card">
+            <span class="section-kicker">THE KINEMATIC CHAIN</span>
+            <h3>Links reach. Joints rotate.</h3>
+            <p>The base turns the whole arm. Shoulder and elbow lift the links; the wrist tips the gripper. Together, they move an object through a small 3D workspace.</p>
+            <div class="mini-axis"><span>BASE</span><span class="axis-line"></span><span>TOOL</span></div>
+            <div class="joint-orbit" aria-hidden="true"></div>
+          </article>
+          <article class="concept-card">
+            <span class="section-kicker">THE CONTROL LOOP</span>
+            <h3>Command → motion → feedback.</h3>
+            <p>A controller sends timed pulses to each servo. The servo's internal feedback circuit compares the requested angle with its actual shaft position and corrects the error.</p>
+            <div class="sequence"><span>INPUT</span><i>→</i><span>CONTROLLER</span><i>→</i><span>SERVO</span><i>→</i><span>MOTION</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="parts">
+      <div class="wrap reveal">
+        <div class="section-heading">
+          <div><span class="section-kicker">02 / Gather your components</span><h2>The parts behind the motion.</h2></div>
+          <p>Start with lightweight links and modest loads. This example uses common hobby electronics and can be adapted to a laser-cut, printed, or hand-built frame.</p>
+        </div>
+        <div class="components-grid">
+          <article class="info-card"><div class="part-icon">01</div><h3>Arduino Uno</h3><p>Reads control inputs and generates servo position signals. A compatible microcontroller board works too.</p><span class="spec">1 × CONTROLLER</span></article>
+          <article class="info-card"><div class="part-icon">04</div><h3>Hobby servos</h3><p>Four position servos: base, shoulder, elbow, and wrist. Use a stronger torque-rated servo for the shoulder.</p><span class="spec">4 × POSITION SERVOS</span></article>
+          <article class="info-card"><div class="part-icon">↗</div><h3>Arm links + frame</h3><p>Rigid lightweight brackets, a base plate, servo horns, and small screws. Acrylic, plywood, or 3D prints work.</p><span class="spec">1 × STRUCTURE SET</span></article>
+          <article class="info-card"><div class="part-icon">5V</div><h3>External 5 V supply</h3><p>A regulated supply sized for the servos' combined current. Add a breadboard, jumper wires, and a USB cable.</p><span class="spec">1 × SERVO SUPPLY</span></article>
+        </div>
+        <div class="callout"><strong>Power matters:</strong> don't power several servos from the Arduino's 5 V pin. Servos can draw large current spikes; use a separate regulated supply and connect its ground to the Arduino ground.</div>
+      </div>
+    </section>
+
+    <section id="build">
+      <div class="wrap reveal">
+        <div class="section-heading">
+          <div><span class="section-kicker">03 / Build the mechanism</span><h2>From loose parts to first movement.</h2></div>
+          <p>Take your time with alignment. A square, low-friction arm is easier to tune and puts less strain on the motors.</p>
+        </div>
+        <div class="build-list">
+          <article class="step-card"><h3>Plan the reach &amp; payload</h3><p>Sketch the base, two links, wrist, and gripper. Keep the arm short and the payload light: a longer reach multiplies the torque the shoulder must hold.</p><span class="step-tag">DESIGN / MEASURE BEFORE CUTTING</span></article>
+          <article class="step-card"><h3>Center each servo</h3><p>Before fitting horns, command each servo to about 90°. Attach the horn and link near the middle of its travel, leaving room to move in both directions.</p><span class="step-tag">CALIBRATE / KEEP CLEAR OF STOPS</span></article>
+          <article class="step-card"><h3>Assemble the base &amp; links</h3><p>Fix the base servo securely. Add the shoulder link, elbow servo, forearm, then wrist and gripper. Tighten screws enough to prevent wobble without binding pivots.</p><span class="step-tag">MECHANICAL / CHECK EACH JOINT BY HAND</span></article>
+          <article class="step-card"><h3>Wire one servo at a time</h3><p>Connect signal wires to separate digital pins. Route servo power from the external 5 V supply; join supply ground and Arduino ground before connecting signals.</p><span class="step-tag">ELECTRICAL / POWER OFF WHILE WIRING</span></article>
+          <article class="step-card"><h3>Upload a gentle test</h3><p>Start with one unloaded servo and a small angle sweep. Add joints one at a time, checking direction, clearance, heat, and current before increasing motion.</p><span class="step-tag">TEST / STOP IF A SERVO BUZZES OR STALLS</span></article>
+          <article class="step-card"><h3>Fit the gripper &amp; tune</h3><p>Align the jaws to close evenly. Set safe angle limits for your frame, then tune the motion to lift a small, soft object without hitting mechanical stops.</p><span class="step-tag">ITERATE / SMALL MOVES FIRST</span></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="wiring">
+      <div class="wrap reveal">
+        <div class="section-heading">
+          <div><span class="section-kicker">04 / Connect the electronics</span><h2>Signals from the board.<br>Current from the supply.</h2></div>
+          <p>Servo wire colors vary by manufacturer. Check your servo's datasheet and connector labels before applying power.</p>
+        </div>
+        <div class="wiring-layout">
+          <div class="wiring-card">
+            <h3>Four-channel wiring map</h3>
+            <div class="wire-row"><span class="wire-dot wire-orange"></span><span>Base servo signal</span><code>D3</code></div>
+            <div class="wire-row"><span class="wire-dot wire-orange"></span><span>Shoulder servo signal</span><code>D5</code></div>
+            <div class="wire-row"><span class="wire-dot wire-orange"></span><span>Elbow servo signal</span><code>D6</code></div>
+            <div class="wire-row"><span class="wire-dot wire-orange"></span><span>Wrist servo signal</span><code>D9</code></div>
+            <div class="wire-row"><span class="wire-dot wire-red"></span><span>All servo positive leads</span><code>EXT. +5 V</code></div>
+            <div class="wire-row"><span class="wire-dot wire-black"></span><span>Servo supply negative + board GND</span><code>COMMON GND</code></div>
+            <p class="wiring-note">The board's signal pins control position; the external supply delivers motor current. Never connect the external supply's positive output to the Arduino 5 V pin. Verify supply voltage and polarity before powering up.</p>
+          </div>
+          <div>
+            <div class="code-card">
+              <div class="code-head"><span>arm_test.ino</span><span>ARDUINO / SERVO LIBRARY</span></div>
+              <pre><code><span class="code-key">#include</span> <span class="code-string">&lt;Servo.h&gt;</span>
+
+Servo shoulder;
+<span class="code-key">const int</span> shoulderPin = <span class="code-num">5</span>;
+
+<span class="code-key">void</span> <span class="code-string">setup</span>() {
+  shoulder.attach(shoulderPin);
+}
+
+<span class="code-key">void</span> <span class="code-string">loop</span>() {
+  <span class="code-comment">// Small, slow sweep to check clearance.</span>
+  shoulder.write(<span class="code-num">70</span>);
+  delay(<span class="code-num">700</span>);
+  shoulder.write(<span class="code-num">100</span>);
+  delay(<span class="code-num">700</span>);
+}</code></pre>
+            </div>
+            <button class="copy-button" id="copyCode" type="button">COPY EXAMPLE ↗</button>
+            <div class="checkpoint"><span class="check-icon">✓</span><span>Start with one servo. If it jitters or resets the board, disconnect power and check the supply capacity and shared ground.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tune">
+      <div class="wrap tune-layout reveal">
+        <div class="tune-copy">
+          <span class="section-kicker">05 / Make it move</span>
+          <h2>Try a motion sequence.</h2>
+          <p>Real servos need safe mechanical limits. Use the simulator to explore a few shoulder and elbow poses before trying small, supervised movements on your build.</p>
+          <p>Keep fingers clear of joints. Disconnect power before adjusting a linkage or troubleshooting wiring.</p>
+        </div>
+        <div class="tune-controls">
+          <div class="slider-control">
+            <label for="tuneShoulder">SHOULDER ANGLE <output id="tuneShoulderValue" for="tuneShoulder">55°</output></label>
+            <input id="tuneShoulder" type="range" min="15" max="105" value="55" aria-label="Tune shoulder angle">
+          </div>
+          <div class="slider-control">
+            <label for="tuneElbow">ELBOW ANGLE <output id="tuneElbowValue" for="tuneElbow">70°</output></label>
+            <input id="tuneElbow" type="range" min="15" max="130" value="70" aria-label="Tune elbow angle">
+          </div>
+          <div class="preset-row" aria-label="Arm pose presets">
+            <button class="preset" type="button" data-shoulder="85" data-elbow="35" aria-pressed="false">REACH</button>
+            <button class="preset" type="button" data-shoulder="50" data-elbow="95" aria-pressed="false">PICK UP</button>
+            <button class="preset" type="button" data-shoulder="30" data-elbow="45" aria-pressed="false">REST</button>
+          </div>
+          <div class="status-line" id="poseStatus" role="status" aria-live="polite">POSE READY / MOVE A SLIDER OR PICK A PRESET</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="toolkit">
+      <div class="wrap toolkit-grid reveal">
+        <div class="toolkit-copy">
+          <span class="section-kicker">06 / Plan your first lift</span>
+          <h2>Estimate shoulder torque.</h2>
+          <p>Payload weight creates a turning force around the shoulder. Use this quick estimate to compare a payload and reach with a servo's torque rating before assembling your arm.</p>
+          <p>For a horizontal arm, torque ≈ mass × 9.81 × reach. The estimate below adds a 2× planning margin to the payload torque.</p>
+        </div>
+        <form class="calculator" id="torqueCalculator">
+          <h3>Payload torque estimator</h3>
+          <p class="calculator-intro">Enter the payload mass and its horizontal distance from the shoulder.</p>
+          <div class="calculator-fields">
+            <div>
+              <label for="payloadMass">PAYLOAD MASS (kg)</label>
+              <input id="payloadMass" type="number" min="0.01" max="10" step="0.01" value="0.1" required>
+            </div>
+            <div>
+              <label for="payloadReach">HORIZONTAL REACH (m)</label>
+              <input id="payloadReach" type="number" min="0.01" max="2" step="0.01" value="0.2" required>
+            </div>
+          </div>
+          <div class="torque-result" id="torqueResult" role="status" aria-live="polite">
+            <strong id="torqueValue">0.196 N·m minimum · 0.392 N·m planning target</strong>
+            <span id="torqueDetail">Payload torque: 0.196 N·m. The planning target applies a 2× margin.</span>
+          </div>
+          <p class="calculator-note">This simplified estimate excludes the arm's own weight, friction, acceleration, and impacts. Check the servo's torque at your actual supply voltage and include every link in a real design.</p>
+        </form>
+      </div>
+    </section>
+
+    <section id="robobot">
+      <div class="wrap reveal">
+        <div class="section-heading">
+          <div><span class="section-kicker">07 / Ask the workshop assistant</span><h2>Meet RoboBot AI.</h2></div>
+          <p>A project-focused learning companion for robotic arms, servos, electronics, code, safe building, and troubleshooting.</p>
+        </div>
+        <p class="robot-intro">Ask in your own words, or start with a suggested question. RoboBot uses a built-in robotics knowledge guide to explain concepts and help you plan your next step.</p>
+        <div class="chat-layout">
+          <aside class="chat-guide">
+            <h3>What can I ask?</h3>
+            <p>Get clear, step-by-step help with the arm on this page, from choosing parts to finding the cause of a jittering servo.</p>
+            <div class="chat-prompts" aria-label="Suggested questions">
+              <button class="chat-prompt" type="button" data-ask="How do I wire the servos safely?">How do I wire the servos safely?</button>
+              <button class="chat-prompt" type="button" data-ask="Why is my servo jittering?">Why is my servo jittering?</button>
+              <button class="chat-prompt" type="button" data-ask="How do I calculate shoulder torque?">How do I calculate shoulder torque?</button>
+              <button class="chat-prompt" type="button" data-ask="Can you explain the Arduino code?">Can you explain the Arduino code?</button>
+              <button class="chat-prompt" type="button" data-ask="How can a robot identify an object it is holding?">How can a robot identify a held object?</button>
+            </div>
+            <p class="chat-disclaimer">RoboBot runs locally in this page. It does not send your questions to a server, browse the live web, or replace an instructor, datasheet, or qualified safety advice. It is specialized rather than an unrestricted general-purpose AI.</p>
+          </aside>
+          <div class="chat-panel">
+            <div class="chat-head"><span>ROBOBOT / ROBOTICS WORKSHOP</span><span class="chat-online">LOCAL GUIDE</span></div>
+            <div class="chat-log" id="chatLog" role="log" aria-live="polite" aria-relevant="additions">
+              <div class="chat-message bot">Hi, I’m RoboBot. Ask me about this robotic arm, servos, wiring, Arduino code, torque, safe testing, or troubleshooting. What are you working on?</div>
+            </div>
+            <form class="chat-form" id="chatForm">
+              <label class="sr-only" for="chatInput">Ask RoboBot a robotics question</label>
+              <input class="chat-input" id="chatInput" name="question" type="text" maxlength="500" placeholder="Ask a robotics question..." autocomplete="off" required>
+              <button class="button button-primary" type="submit">Ask RoboBot <span aria-hidden="true">→</span></button>
+            </form>
+            <p class="chat-footnote">BUILT-IN KNOWLEDGE / NO API KEY OR ACCOUNT REQUIRED</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner wrap"><span><strong>MAKER / LAB</strong> — BUILD SERIES 001</span><span>LEARN BY MAKING. MOVE WITH CARE.</span></div>
+  </footer>
+
+  <script>
+    (() => {
+      const byId = (id) => document.getElementById(id);
+      const shoulderInputs = [byId("shoulderSlider"), byId("tuneShoulder")];
+      const elbowInputs = [byId("elbowSlider"), byId("tuneElbow")];
+      const status = byId("poseStatus");
+      const playButton = byId("playButton");
+      let animationTimer;
+      let animationIndex = 0;
+
+      function updateArm(shoulder, elbow, announce = true) {
+        const base = { x: 260, y: 244 };
+        const upperLength = 106;
+        const foreLength = 86;
+        const toolLength = 39;
+        const shoulderRad = (180 - shoulder) * Math.PI / 180;
+        const elbowRad = shoulderRad + (90 - elbow) * Math.PI / 180;
+        const elbowPoint = {
+          x: base.x + upperLength * Math.cos(shoulderRad),
+          y: base.y - upperLength * Math.sin(shoulderRad)
+        };
+        const wristPoint = {
+          x: elbowPoint.x + foreLength * Math.cos(elbowRad),
+          y: elbowPoint.y - foreLength * Math.sin(elbowRad)
+        };
+        const toolRad = elbowRad - 0.3;
+        const toolPoint = {
+          x: wristPoint.x + toolLength * Math.cos(toolRad),
+          y: wristPoint.y - toolLength * Math.sin(toolRad)
+        };
+        const segments = [
+          ["upperLink", base, elbowPoint, 0],
+          ["upperHighlight", base, elbowPoint, 5],
+          ["foreLink", elbowPoint, wristPoint, 0],
+          ["foreHighlight", elbowPoint, wristPoint, 5],
+          ["toolLink", wristPoint, toolPoint, 0],
+          ["toolHighlight", wristPoint, toolPoint, 5]
+        ];
+        segments.forEach(([id, from, to, offset]) => {
+          byId(id).setAttribute("d", `M${from.x} ${from.y - offset} L${to.x} ${to.y - offset}`);
+        });
+        [["baseJoint", base], ["baseCore", base], ["shoulderJoint", elbowPoint],
+          ["shoulderCore", elbowPoint], ["elbowJoint", wristPoint], ["elbowCore", wristPoint],
+          ["wristJoint", toolPoint]].forEach(([id, point]) => {
+          byId(id).setAttribute("cx", point.x);
+          byId(id).setAttribute("cy", point.y);
+        });
+        byId("heldObject").setAttribute("transform", `translate(${toolPoint.x} ${toolPoint.y})`);
+        byId("gripperA").setAttribute("d", `M${toolPoint.x} ${toolPoint.y} L${toolPoint.x - 12} ${toolPoint.y - 17}`);
+        byId("gripperB").setAttribute("d", `M${toolPoint.x} ${toolPoint.y} L${toolPoint.x + 12} ${toolPoint.y - 17}`);
+        shoulderInputs.forEach((input) => { input.value = shoulder; });
+        elbowInputs.forEach((input) => { input.value = elbow; });
+        byId("shoulderValue").textContent = `${shoulder}°`;
+        byId("elbowValue").textContent = `${elbow}°`;
+        byId("tuneShoulderValue").textContent = `${shoulder}°`;
+        byId("tuneElbowValue").textContent = `${elbow}°`;
+        document.querySelectorAll(".preset").forEach((button) => {
+          const selected = Number(button.dataset.shoulder) === shoulder && Number(button.dataset.elbow) === elbow;
+          button.setAttribute("aria-pressed", String(selected));
+        });
+        if (announce && status) status.textContent = `POSE UPDATED / SHOULDER ${shoulder}° / ELBOW ${elbow}°`;
+      }
+
+      function stopAnimation() {
+        window.cancelAnimationFrame(animationTimer);
+        animationTimer = undefined;
+        playButton.textContent = "▶";
+        playButton.setAttribute("aria-label", "Play arm movement");
+        if (status.textContent.startsWith("SEQUENCE PLAYING")) {
+          status.textContent = "SEQUENCE PAUSED / CURRENT JOINT ANGLES HELD";
+        }
+      }
+
+      shoulderInputs.forEach((input) => input.addEventListener("input", () => {
+        if (animationTimer) stopAnimation();
+        updateArm(Number(input.value), Number(elbowInputs[0].value));
+      }));
+      elbowInputs.forEach((input) => input.addEventListener("input", () => {
+        if (animationTimer) stopAnimation();
+        updateArm(Number(shoulderInputs[0].value), Number(input.value));
+      }));
+      document.querySelectorAll(".preset").forEach((button) => {
+        button.addEventListener("click", () => {
+          if (animationTimer) stopAnimation();
+          updateArm(Number(button.dataset.shoulder), Number(button.dataset.elbow));
+        });
+      });
+      playButton.addEventListener("click", () => {
+        if (animationTimer) {
+          stopAnimation();
+          return;
+        }
+        const poses = [[55,70], [85,35], [50,95], [30,45]];
+        animationIndex = 0;
+        let fromShoulder = Number(shoulderInputs[0].value);
+        let fromElbow = Number(elbowInputs[0].value);
+        let startedAt;
+        playButton.textContent = "Ⅱ";
+        playButton.setAttribute("aria-label", "Pause arm movement");
+        status.textContent = "SEQUENCE PLAYING / FOUR POSITIONS";
+        const animate = (timestamp) => {
+          if (startedAt === undefined) startedAt = timestamp;
+          const progress = Math.min((timestamp - startedAt) / 850, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const pose = poses[animationIndex];
+          updateArm(
+            Math.round(fromShoulder + (pose[0] - fromShoulder) * eased),
+            Math.round(fromElbow + (pose[1] - fromElbow) * eased),
+            false
+          );
+          if (progress === 1) {
+            fromShoulder = pose[0];
+            fromElbow = pose[1];
+            animationIndex = (animationIndex + 1) % poses.length;
+            startedAt = timestamp;
+          }
+          animationTimer = window.requestAnimationFrame(animate);
+        };
+        animationTimer = window.requestAnimationFrame(animate);
+      });
+      const objectSelect = byId("demoObject");
+      const scanButton = byId("scanObject");
+      const sensorState = byId("sensorState");
+      const objectProfiles = {
+        cube: {
+          shape: "objectCube",
+          label: "DETECTED: PLASTIC CUBE",
+          readings: "Shape: angular · Estimated load: light · Grip contact: firm · Confidence: 96%",
+          state: "MATCH / 96%"
+        },
+        ball: {
+          shape: "objectBall",
+          label: "DETECTED: FOAM BALL",
+          readings: "Shape: round · Estimated load: very light · Grip contact: soft · Confidence: 94%",
+          state: "MATCH / 94%"
+        },
+        cylinder: {
+          shape: "objectCylinder",
+          label: "DETECTED: METAL CYLINDER",
+          readings: "Shape: cylindrical · Estimated load: heavy · Grip contact: firm · Confidence: 92%",
+          state: "MATCH / 92%"
+        },
+        mystery: {
+          shape: "objectMystery",
+          label: "NO CONFIDENT MATCH",
+          readings: "Shape: irregular · Estimated load: uncertain · Grip contact: unstable. Check the object manually instead of guessing.",
+          state: "LOW CONFIDENCE"
+        }
+      };
+
+      function clearHeldObject() {
+        ["objectCube", "objectBall", "objectCylinder", "objectMystery"].forEach((id) => {
+          byId(id).setAttribute("display", "none");
+        });
+      }
+
+      objectSelect.addEventListener("change", () => {
+        clearHeldObject();
+        sensorState.textContent = "DEMO READY";
+        byId("detectedObject").textContent = "NO OBJECT SCANNED";
+        byId("objectEvidence").textContent = "Sample changed. Grip and scan to see the simulated readings.";
+      });
+      scanButton.addEventListener("click", () => {
+        const profile = objectProfiles[objectSelect.value];
+        clearHeldObject();
+        scanButton.disabled = true;
+        objectSelect.disabled = true;
+        scanButton.textContent = "SCANNING...";
+        sensorState.textContent = "ANALYZING";
+        byId("detectedObject").textContent = "READING GRIP SENSORS...";
+        byId("objectEvidence").textContent = "Comparing simulated shape, load, and contact signals.";
+        window.setTimeout(() => {
+          byId(profile.shape).setAttribute("display", "inline");
+          byId("detectedObject").textContent = profile.label;
+          byId("objectEvidence").textContent = profile.readings;
+          sensorState.textContent = profile.state;
+          scanButton.disabled = false;
+          objectSelect.disabled = false;
+          scanButton.textContent = "GRIP & SCAN";
+        }, 550);
+      });
+      byId("copyCode").addEventListener("click", async (event) => {
+        const code = [
+          "#include <Servo.h>", "", "Servo shoulder;", "const int shoulderPin = 5;", "",
+          "void setup() {", "  shoulder.attach(shoulderPin);", "}", "",
+          "void loop() {", "  // Small, slow sweep to check clearance.",
+          "  shoulder.write(70);", "  delay(700);", "  shoulder.write(100);",
+          "  delay(700);", "}"
+        ].join("\n");
+        const button = event.currentTarget;
+        try {
+          await navigator.clipboard.writeText(code);
+          button.textContent = "COPIED ✓";
+        } catch (error) {
+          button.textContent = "COPY FAILED — SELECT CODE";
+        }
+        window.setTimeout(() => { button.textContent = "COPY EXAMPLE ↗"; }, 1800);
+      });
+
+      const torqueForm = byId("torqueCalculator");
+      const torqueMass = byId("payloadMass");
+      const torqueReach = byId("payloadReach");
+      function updateTorque(reportInvalid = false) {
+        if (!torqueForm.checkValidity()) {
+          if (reportInvalid) torqueForm.reportValidity();
+          byId("torqueValue").textContent = "Enter valid values to calculate.";
+          byId("torqueDetail").textContent = "Use a mass from 0.01 to 10 kg and a reach from 0.01 to 2 m.";
+          return;
+        }
+        const torque = Number(torqueMass.value) * 9.81 * Number(torqueReach.value);
+        byId("torqueValue").textContent = `${torque.toFixed(3)} N·m minimum · ${(torque * 2).toFixed(3)} N·m planning target`;
+        byId("torqueDetail").textContent = `Payload torque: ${torque.toFixed(3)} N·m. The planning target applies a 2× margin.`;
+      }
+      torqueForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        updateTorque(true);
+      });
+      [torqueMass, torqueReach].forEach((input) => input.addEventListener("input", () => updateTorque()));
+
+      const chatForm = byId("chatForm");
+      const chatInput = byId("chatInput");
+      const chatLog = byId("chatLog");
+      const responseGuide = [
+        {
+          pattern: /\b(identify|identification|recogniz|recognition|object sensor|holding|held object|what.*holding)\b/,
+          answer: "The simulator demonstrates object identification using a sample's simulated shape, load, and grip-contact readings. Choose a sample and press GRIP & SCAN; the mystery sample deliberately returns a low-confidence result instead of guessing. This page does not sense real objects. A physical arm would need real sensors—for example, a camera for visual categories or a load/tactile sensor for weight and grip—and appropriate control hardware."
+        },
+        {
+          pattern: /\b(safe|safety|danger|finger|power off|short circuit|polarity)\b/,
+          answer: "Safety first: disconnect power before changing wiring or adjusting a linkage, keep fingers clear of joints, and test with the arm unloaded. Use a regulated supply at the servo's specified voltage, confirm polarity, and join its ground to the controller ground. Stop immediately if a servo stalls, buzzes continuously, overheats, or the controller resets."
+        },
+        {
+          pattern: /\b(torque|payload|load|lifting|lift|mass|weight|moment)\b/,
+          answer: "A load creates torque around the shoulder. For a horizontal reach, estimate payload torque as mass (kg) × 9.81 m/s² × reach (m), which gives N·m. For example, 0.1 kg at 0.2 m is about 0.196 N·m; a 2× planning margin is about 0.392 N·m. This excludes the arm's own mass, friction, and acceleration, so treat it as a lower-bound estimate and check the servo datasheet."
+        },
+        {
+          pattern: /\b(wir(e|ing|es)|connect|pin|ground|gnd|arduino power|external supply)\b/,
+          answer: "For this example, servo signal wires go to D3 (base), D5 (shoulder), D6 (elbow), and D9 (wrist). Power all servo positive leads from a separate regulated 5 V supply sized for their combined current; connect supply negative and Arduino GND together as a common ground. Do not feed several servos from the Arduino 5 V pin. Check the servo labels and datasheet—wire colors can differ—and switch power off while wiring."
+        },
+        {
+          pattern: /\b(jitter|jittering|buzz|buzzing|reset|overheat|hot|stall|stuck|not moving|doesn't move|does not move)\b/,
+          answer: "Troubleshoot one joint at a time: (1) disconnect power and check polarity, signal pin, and common ground; (2) confirm the supply voltage and current rating from the servo datasheet; (3) remove the mechanical load and check that the linkage moves freely; (4) test a small angle range with one servo; (5) check that your code uses the correct pin and safe limits. A persistent buzz, stall, overheating, or board reset means stop and disconnect power—don't keep retrying."
+        },
+        {
+          pattern: /\b(code|sketch|program|arduino|servo\.h|library|upload|delay|write)\b/,
+          answer: "The example includes Servo.h, creates a Servo object, attaches it to digital pin 5 in setup(), then alternates between 70° and 100° with a 700 ms pause. Start with one unloaded servo and a small range. Before connecting a real linkage, confirm its safe mechanical limits; a servo's full advertised travel may not be safe for your build. The page's COPY EXAMPLE button copies the sketch."
+        },
+        {
+          pattern: /\b(build|assemble|parts|component|buy|materials|frame|link|gripper|beginner|start)\b/,
+          answer: "A beginner build needs a controller such as an Arduino Uno, four position servos (with suitable shoulder torque), lightweight links and a stable base, servo horns and fasteners, jumper wires, and a regulated external servo supply. Center each servo near 90° before attaching its horn, assemble without binding, then test one unloaded joint at a time. Keep the reach and payload modest; longer links demand more shoulder torque."
+        },
+        {
+          pattern: /\b(axis|axes|joint|kinematic|degrees of freedom|base|shoulder|elbow|wrist|gripper|how does.*arm|robotic arm)\b/,
+          answer: "A robotic arm is a kinematic chain: rigid links are connected by joints. In this four-axis example, the base turns the arm, shoulder and elbow position the links, and the wrist changes tool orientation; the gripper holds an object. Each servo receives a target position, while its internal feedback circuit works to move the shaft toward that target. The on-page simulator previews shoulder and elbow poses."
+        },
+        {
+          pattern: /\b(simulat|preset|pose|motion|sequence|slider|reach)\b/,
+          answer: "Use the simulator's shoulder and elbow sliders to explore poses, or choose REACH, PICK UP, and REST. The play button animates a short sequence. These are visual demonstrations only; they do not control physical hardware. Transfer a pose to a real arm only after setting safe joint limits and checking clearance with the arm unloaded."
+        },
+        {
+          pattern: /\b(sensor|encoder|feedback|ultrasonic|limit switch)\b/,
+          answer: "Sensors measure something about a robot's environment or motion. An encoder reports shaft position or rotation; an ultrasonic sensor estimates distance from reflected sound; a limit switch detects when a mechanism reaches a boundary. A hobby servo already has internal position feedback, but a basic Arduino Servo sketch usually sends it a target without reading the actual shaft angle back."
+        },
+        {
+          pattern: /\b(stepper|dc motor|motor type|motor types|difference between.*motor)\b/,
+          answer: "A hobby servo is convenient when you want to command a position over a limited range. A stepper motor moves in controlled increments and can rotate continuously, but it may lose steps if overloaded. A DC motor is typically controlled for speed or direction and needs a driver; add an encoder if you need position feedback. Choose based on load, speed, precision, and controller needs."
+        },
+        {
+          pattern: /\b(robotics|robot\b|automation|autonomous)\b/,
+          answer: "Robotics combines mechanical structures, electronics, control, and software to make machines move or interact with their environment. Many robots also use sensors to measure position or surroundings. This project focuses on a simple position-controlled arm: a controller sends servo targets, joints move links, and the gripper interacts with an object."
+        },
+        {
+          pattern: /\b(hello|hi|hey|good morning|good evening)\b/,
+          answer: "Hello! I'm ready to help with this robotic-arm project. Ask about parts, servo wiring, Arduino code, torque, safe testing, or diagnosing a problem."
+        },
+        {
+          pattern: /\b(help|what can you do|who are you|what are you)\b/,
+          answer: "I'm RoboBot, the page's built-in robotics workshop guide. I can explain the arm's joints, parts, wiring, servo power, sample Arduino code, torque estimates, safe assembly, simulator poses, and common servo problems. I work from an offline topic guide—not a live or all-purpose AI—so for questions outside robotics, ask an instructor or use a trusted reference."
+        }
+      ];
+
+      function getRoboBotReply(question) {
+        const normalized = question.toLowerCase();
+        const match = responseGuide.find((entry) => entry.pattern.test(normalized));
+        return match
+          ? match.answer
+          : "I'm focused on this robotic-arm workshop, so I may not know that topic. I can help with arm parts, joints, servo wiring and power, Arduino code, torque, safe testing, simulator poses, and troubleshooting. Try asking about one of those, or check a trusted source or instructor for topics outside robotics.";
+      }
+
+      function addChatMessage(text, kind) {
+        const message = document.createElement("div");
+        message.className = `chat-message ${kind}`;
+        message.textContent = text;
+        chatLog.append(message);
+        while (chatLog.children.length > 21) chatLog.removeChild(chatLog.children[1]);
+        chatLog.scrollTop = chatLog.scrollHeight;
+      }
+
+      function askRoboBot(question) {
+        const cleanedQuestion = question.trim();
+        if (!cleanedQuestion) return;
+        addChatMessage(cleanedQuestion, "user");
+        addChatMessage(getRoboBotReply(cleanedQuestion), "bot");
+      }
+
+      chatForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        askRoboBot(chatInput.value);
+        chatForm.reset();
+        chatInput.focus();
+      });
+      document.querySelectorAll("[data-ask]").forEach((button) => {
+        button.addEventListener("click", () => {
+          askRoboBot(button.dataset.ask);
+          chatInput.focus();
+        });
+      });
+
+      const revealItems = document.querySelectorAll(".reveal");
+      if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver((entries, currentObserver) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("visible");
+              currentObserver.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.1 });
+        revealItems.forEach((item) => observer.observe(item));
+      } else {
+        revealItems.forEach((item) => item.classList.add("visible"));
+      }
+      updateArm(55, 70, false);
+    })();
+  </script>
+</body>
+</html>
